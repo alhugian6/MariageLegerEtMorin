@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Partagez vos photos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    /* ── CONFIG ─────────────────────────────────────────── */
+    :root {
+      --cream:   #FAF7F2;
+      --ivory:   #F2EDE4;
+      --gold:    #B8924A;
+      --gold-lt: #D4B07A;
+      --ink:     #2C2517;
+      --muted:   #7A6E60;
+      --white:   #FFFFFF;
+      --radius:  12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--cream);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 64px;
+    }
+
+    /* ── HEADER ─────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .rings {
+      font-size: 28px;
+      letter-spacing: 4px;
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    .couple {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.4rem, 6vw, 3.8rem);
+      font-weight: 300;
+      font-style: italic;
+      color: var(--ink);
+      line-height: 1.1;
+      letter-spacing: 0.01em;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 18px auto;
+      width: fit-content;
+    }
+    .divider-line {
+      width: 60px;
+      height: 1px;
+      background: var(--gold);
+      opacity: 0.5;
+    }
+    .divider-diamond {
+      width: 6px;
+      height: 6px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      opacity: 0.8;
+    }
+
+    .subtitle {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 300;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── UPLOAD ZONE ─────────────────────────────────────── */
+    .upload-card {
+      background: var(--white);
+      border: 1px solid rgba(184,146,74,0.2);
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 520px;
+      padding: 40px 32px;
+      box-shadow: 0 4px 32px rgba(44,37,23,0.06);
+    }
+
+    .drop-zone {
+      border: 1.5px dashed rgba(184,146,74,0.45);
+      border-radius: 8px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      position: relative;
+    }
+    .drop-zone:hover,
+    .drop-zone.dragging {
+      background: var(--ivory);
+      border-color: var(--gold);
+    }
+
+    .drop-icon {
+      font-size: 2.2rem;
+      margin-bottom: 14px;
+      display: block;
+      opacity: 0.55;
+    }
+
+    .drop-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.25rem;
+      font-weight: 400;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .drop-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      letter-spacing: 0.03em;
+    }
+
+    #fileInput {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── FILE LIST ───────────────────────────────────────── */
+    #fileList {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--ivory);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+
+    .file-thumb {
+      width: 40px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 5px;
+      flex-shrink: 0;
+      background: #e8e2d8;
+    }
+
+    .file-info { flex: 1; min-width: 0; }
+    .file-name {
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .file-size { color: var(--muted); font-size: 0.73rem; margin-top: 2px; }
+
+    .progress-bar-wrap {
+      height: 3px;
+      background: rgba(184,146,74,0.15);
+      border-radius: 99px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: var(--gold);
+      width: 0%;
+      transition: width 0.2s;
+      border-radius: 99px;
+    }
+
+    .status-icon { font-size: 1rem; flex-shrink: 0; }
+
+    /* ── BUTTON ──────────────────────────────────────────── */
+    .btn-upload {
+      margin-top: 24px;
+      width: 100%;
+      padding: 14px;
+      background: var(--gold);
+      color: var(--white);
+      border: none;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-upload:hover:not(:disabled) { background: var(--gold-lt); }
+    .btn-upload:active:not(:disabled) { transform: scale(0.98); }
+    .btn-upload:disabled { opacity: 0.5; cursor: default; }
+
+    /* ── SUCCESS ─────────────────────────────────────────── */
+    #successMsg {
+      display: none;
+      text-align: center;
+      margin-top: 28px;
+    }
+    #successMsg .check { font-size: 2rem; }
+    #successMsg p {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      color: var(--muted);
+      margin-top: 8px;
+      font-style: italic;
+    }
+
+    /* ── FOOTER ──────────────────────────────────────────── */
+    .footer {
+      margin-top: 40px;
+      font-size: 0.72rem;
+      color: rgba(122,110,96,0.5);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── CONFIG BANNER (à retirer en prod) ──────────────── */
+    .config-banner {
+      background: #fff8e7;
+      border: 1px solid #f0d070;
+      border-radius: 8px;
+      padding: 14px 18px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 24px;
+      font-size: 0.8rem;
+      color: #7a6000;
+      line-height: 1.6;
+    }
+    .config-banner strong { font-weight: 600; }
+    .config-banner code {
+      background: #ffeea0;
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+
+  
+  <!-- HEADER -->
+  <header class="header">
+    <div class="rings">💍</div>
+    <h1 class="couple">Alain &amp; Chantal</h1>
+    <div class="divider">
+      <div class="divider-line"></div>
+      <div class="divider-diamond"></div>
+      <div class="divider-line"></div>
+    </div>
+    <p class="subtitle">Partagez vos plus beaux souvenirs</p>
+  </header>
+
+  <!-- UPLOAD CARD -->
+  <div class="upload-card">
+    <div class="drop-zone" id="dropZone">
+      <input type="file" id="fileInput" accept="image/*,video/*" multiple />
+      <span class="drop-icon">📷</span>
+      <p class="drop-label">Déposez vos photos ici</p>
+      <p class="drop-sub">ou cliquez pour sélectionner · JPG, PNG, HEIC, MP4</p>
+    </div>
+
+    <div id="fileList"></div>
+
+    <button class="btn-upload" id="uploadBtn" disabled>
+      Envoyer les photos
+    </button>
+
+    <div id="successMsg">
+      <div class="check">🌸</div>
+      <p>Merci ! Vos souvenirs ont bien été partagés.</p>
+    </div>
+  </div>
+
+  <p class="footer">Aucun compte requis · Vos photos sont sécurisées</p>
+
+  <script>
+    // ══════════════════════════════════════════════
+    //  🔧 MODIFIE CES DEUX VALEURS
+    // ══════════════════════════════════════════════
+    const CLOUD_NAME    = 'LegerCloud';     // ex: 'my-wedding-2025'
+    const UPLOAD_PRESET = 'wedding_unsigned';  // ex: 'wedding_unsigned'
+    // ══════════════════════════════════════════════
+
+    const dropZone  = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileList  = document.getElementById('fileList');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const successMsg = document.getElementById('successMsg');
+
+    let selectedFiles = [];
+
+    /* ── Drag & drop ── */
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragging');
+      handleFiles([...e.dataTransfer.files]);
+    });
+    fileInput.addEventListener('change', () => handleFiles([...fileInput.files]));
+
+    function handleFiles(files) {
+      const valid = files.filter(f => f.type.startsWith('image/') || f.type.startsWith('video/'));
+      selectedFiles = [...selectedFiles, ...valid];
+      renderFileList();
+      uploadBtn.disabled = selectedFiles.length === 0;
+    }
+
+    function renderFileList() {
+      fileList.innerHTML = '';
+      selectedFiles.forEach((file, i) => {
+        const item = document.createElement('div');
+        item.className = 'file-item';
+        item.id = `item-${i}`;
+
+        const thumb = document.createElement('img');
+        thumb.className = 'file-thumb';
+        if (file.type.startsWith('image/')) {
+          thumb.src = URL.createObjectURL(file);
+        } else {
+          thumb.style.background = '#c8c0b0';
+          thumb.alt = '🎬';
+        }
+
+        const info = document.createElement('div');
+        info.className = 'file-info';
+        info.innerHTML = `
+          <div class="file-name">${file.name}</div>
+          <div class="file-size">${(file.size / 1024 / 1024).toFixed(1)} MB</div>
+          <div class="progress-bar-wrap"><div class="progress-bar" id="bar-${i}"></div></div>
+        `;
+
+        const status = document.createElement('span');
+        status.className = 'status-icon';
+        status.id = `status-${i}`;
+        status.textContent = '⏳';
+
+        item.appendChild(thumb);
+        item.appendChild(info);
+        item.appendChild(status);
+        fileList.appendChild(item);
+      });
+    }
+
+    /* ── Upload ── */
+    uploadBtn.addEventListener('click', async () => {
+      if (CLOUD_NAME === 'TON_CLOUD_NAME') {
+        alert('⚠️ Configure d\'abord ton Cloud Name et Upload Preset dans le code !');
+        return;
+      }
+      uploadBtn.disabled = true;
+      uploadBtn.textContent = 'Envoi en cours…';
+
+      const url = `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`;
+
+      await Promise.all(selectedFiles.map((file, i) => uploadOne(file, i, url)));
+
+      uploadBtn.style.display = 'none';
+      successMsg.style.display = 'block';
+    });
+
+    function uploadOne(file, i, url) {
+      return new Promise(resolve => {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', UPLOAD_PRESET);
+        fd.append('folder', 'mariage');
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+
+        xhr.upload.onprogress = e => {
+          if (e.lengthComputable) {
+            const pct = Math.round(e.loaded / e.total * 100);
+            const bar = document.getElementById(`bar-${i}`);
+            if (bar) bar.style.width = pct + '%';
+          }
+        };
+
+        xhr.onload = () => {
+          const icon = document.getElementById(`status-${i}`);
+          if (xhr.status === 200) {
+            if (icon) icon.textContent = '✅';
+          } else {
+            if (icon) icon.textContent = '❌';
+          }
+          resolve();
+        };
+
+        xhr.onerror = () => {
+          const icon = document.getElementById(`status-${i}`);
+          if (icon) icon.textContent = '❌';
+          resolve();
+        };
+
+        xhr.send(fd);
+      });
+    }
+  </script>
+</body>
+</html>
